@@ -5,13 +5,16 @@
  * For full license text, see the LICENSE file in the repo root or https://opensource.org/licenses/MIT
  */
 import {
+    ArrayConcat,
     create,
     isFunction,
     isUndefined,
     forEach,
     defineProperty,
     getOwnPropertyDescriptor,
+    getOwnPropertySymbols,
     isFalse,
+    keys,
 } from '@lwc/shared';
 import { LightningElementConstructor } from '../base-lightning-element';
 
@@ -30,7 +33,7 @@ import { internalTrackDecorator } from './track';
 import { internalWireFieldDecorator } from './wire';
 
 // data produced by compiler
-type WireCompilerMeta = Record<string, WireCompilerDef>;
+type WireCompilerMeta = Record<PropertyKey, WireCompilerDef>;
 type TrackCompilerMeta = Record<string, 1>;
 type MethodCompilerMeta = string[];
 type PropCompilerMeta = Record<string, PropCompilerDef>;
@@ -107,27 +110,33 @@ function validateFieldDecoratedWithTrack(
 
 function validateFieldDecoratedWithWire(
     Ctor: LightningElementConstructor,
-    fieldName: string,
+    fieldName: PropertyKey,
     descriptor: PropertyDescriptor | undefined
 ) {
     assertNotProd(); // this method should never leak to prod
     if (!isUndefined(descriptor)) {
         const type = getClassDescriptorType(descriptor);
         // TODO [#3408]: this should throw, not log
-        logError(`Invalid @wire ${fieldName} field. Found a duplicate ${type} with the same name.`);
+        logError(
+            `Invalid @wire ${String(
+                fieldName
+            )} field. Found a duplicate ${type} with the same name.`
+        );
     }
 }
 
 function validateMethodDecoratedWithWire(
     Ctor: LightningElementConstructor,
-    methodName: string,
+    methodName: PropertyKey,
     descriptor: PropertyDescriptor | undefined
 ) {
     assertNotProd(); // this method should never leak to prod
     if (isUndefined(descriptor) || !isFunction(descriptor.value) || isFalse(descriptor.writable)) {
         // TODO [#3441]: This line of code does not seem possible to reach.
         logError(
-            `Invalid @wire ${methodName} field. The field should have a valid writable descriptor.`
+            `Invalid @wire ${String(
+                methodName
+            )} field. The field should have a valid writable descriptor.`
         );
     }
 }
@@ -243,7 +252,12 @@ export function registerDecorators(
         });
     }
     if (!isUndefined(wire)) {
-        for (const fieldOrMethodName in wire) {
+        const wireKeys: PropertyKey[] = ArrayConcat.call(
+            keys(wire) as PropertyKey[],
+            getOwnPropertySymbols(wire)
+        );
+        for (let i = 0, n = wireKeys.length; i < n; i += 1) {
+            const fieldOrMethodName = wireKeys[i];
             const {
                 adapter,
                 method,
@@ -256,7 +270,9 @@ export function registerDecorators(
                     if (!adapter) {
                         // TODO [#3408]: this should throw, not log
                         logError(
-                            `@wire on method "${fieldOrMethodName}": adapter id must be truthy.`
+                            `@wire on method "${String(
+                                fieldOrMethodName
+                            )}": adapter id must be truthy.`
                         );
                     }
                     validateMethodDecoratedWithWire(Ctor, fieldOrMethodName, descriptor);
@@ -264,20 +280,24 @@ export function registerDecorators(
                 if (isUndefined(descriptor)) {
                     throw new Error();
                 }
-                wiredMethods[fieldOrMethodName] = descriptor;
+                (wiredMethods as Record<PropertyKey, PropertyDescriptor>)[fieldOrMethodName] =
+                    descriptor;
                 storeWiredMethodMeta(descriptor, adapter, configCallback, dynamic);
             } else {
                 if (process.env.NODE_ENV !== 'production') {
                     if (!adapter) {
                         // TODO [#3408]: this should throw, not log
                         logError(
-                            `@wire on field "${fieldOrMethodName}": adapter id must be truthy.`
+                            `@wire on field "${String(
+                                fieldOrMethodName
+                            )}": adapter id must be truthy.`
                         );
                     }
                     validateFieldDecoratedWithWire(Ctor, fieldOrMethodName, descriptor);
                 }
                 descriptor = internalWireFieldDecorator(fieldOrMethodName);
-                wiredFields[fieldOrMethodName] = descriptor;
+                (wiredFields as Record<PropertyKey, PropertyDescriptor>)[fieldOrMethodName] =
+                    descriptor;
                 storeWiredFieldMeta(descriptor, adapter, configCallback, dynamic);
                 defineProperty(proto, fieldOrMethodName, descriptor);
             }

@@ -26,7 +26,7 @@ export default function wire(
     throw new Error();
 }
 
-export function internalWireFieldDecorator(key: string): PropertyDescriptor {
+export function internalWireFieldDecorator(key: PropertyKey): PropertyDescriptor {
     return {
         get(this: LightningElement): any {
             const vm = getAssociatedVM(this);
