@@ -482,9 +482,23 @@ function co(text: string): VComment {
     };
 }
 
+const ObjectToString = Object.prototype.toString;
+const SymbolToPrimitive: typeof Symbol.toPrimitive = Symbol.toPrimitive;
+
 // [d]ynamic text
 function d(value: any): string {
-    return value == null ? '' : String(value);
+    if (value == null) {
+        return '';
+    }
+    if (
+        isObject(value) &&
+        !isFunction((value as any)[SymbolToPrimitive]) &&
+        !isFunction(value.toString) &&
+        !isFunction(value.valueOf)
+    ) {
+        return ObjectToString.call(value);
+    }
+    return String(value);
 }
 
 // [b]ind function

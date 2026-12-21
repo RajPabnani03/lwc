@@ -87,3 +87,56 @@ describe('parse', () => {
         });
     });
 });
+
+describe('MathML elements', () => {
+    it('does not warn on standard MathML elements inside <math>', () => {
+        const template = `<template>
+            <math>
+                <mi>π</mi>
+                <mo>&#x2062;</mo>
+                <msup>
+                    <mi>r</mi>
+                    <mn>2</mn>
+                </msup>
+            </math>
+        </template>`;
+        const { warnings } = compile(template, {});
+        expect(warnings).toHaveLength(0);
+    });
+
+    it('allows MathML attributes and semantic annotation elements without warnings', () => {
+        const template = `<template>
+            <math>
+                <semantics>
+                    <mrow>
+                        <mfrac linethickness="2">
+                            <mi mathvariant="normal">x</mi>
+                            <mspace width="1em"></mspace>
+                        </mfrac>
+                        <mo form="prefix">+</mo>
+                        <msqrt><mn>4</mn></msqrt>
+                    </mrow>
+                    <annotation encoding="application/x-tex">x + sqrt(4)</annotation>
+                </semantics>
+            </math>
+        </template>`;
+        const { warnings } = compile(template, {});
+        expect(warnings).toHaveLength(0);
+    });
+
+    it('still warns on unknown tags inside <math>', () => {
+        const template = `<template><math><unknownmath></unknownmath></math></template>`;
+        const { warnings } = compile(template, {});
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0].level).toBe(DiagnosticLevel.Warning);
+        expect(warnings[0].code).toBe(1123);
+    });
+
+    it('still warns on MathML-only tags used outside <math>', () => {
+        const template = `<template><mi>x</mi></template>`;
+        const { warnings } = compile(template, {});
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0].level).toBe(DiagnosticLevel.Warning);
+        expect(warnings[0].code).toBe(1123);
+    });
+});

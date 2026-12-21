@@ -74,6 +74,7 @@ import {
     IF_RE,
     ITERATOR_RE,
     KNOWN_HTML_AND_SVG_ELEMENTS,
+    KNOWN_MATHML_ELEMENTS,
     LWC_DIRECTIVE_SET,
     LWC_RE,
     SUPPORTED_SVG_TAGS,
@@ -1568,6 +1569,7 @@ function validateElement(
             ast.isBaseLwcElement(element) ||
             KNOWN_HTML_AND_SVG_ELEMENTS.has(tag) ||
             SUPPORTED_SVG_TAGS.has(tag) ||
+            (namespace === MATHML_NAMESPACE && KNOWN_MATHML_ELEMENTS.has(tag)) ||
             DASHED_TAGNAME_ELEMENT_SET.has(tag);
 
         if (!isKnownTag) {
