@@ -8,6 +8,7 @@ import { AriaAttrNameToPropNameMap } from '@lwc/shared';
 import { ElementDirectiveName } from '../shared/types';
 import { HTML_ATTRIBUTE_ELEMENT_MAP } from './utils/html-element-attributes';
 import { HTML_ELEMENTS } from './utils/html-elements';
+import { MATHML_ELEMENTS } from './utils/mathml-elements';
 import { SVG_ELEMENTS } from './utils/svg-elements';
 
 export const EXPRESSION_RE = /(\{(?:.)+?\})/g;
@@ -133,6 +134,8 @@ export const HTML_ATTRIBUTES_REVERSE_LOOKUP: {
 } = HTML_ATTRIBUTE_ELEMENT_MAP;
 
 export const KNOWN_HTML_AND_SVG_ELEMENTS = new Set([...HTML_ELEMENTS, ...SVG_ELEMENTS]);
+
+export const KNOWN_MATHML_ELEMENTS = new Set(MATHML_ELEMENTS);
 
 export const HTML_TAG = {
     A: 'a',
