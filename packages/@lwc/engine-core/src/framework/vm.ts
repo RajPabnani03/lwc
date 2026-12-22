@@ -32,7 +32,13 @@ import {
     getTemplateReactiveObserver,
     getComponentAPIVersion,
 } from './component';
-import { addCallbackToNextTick, EmptyArray, EmptyObject, flattenStylesheets } from './utils';
+import {
+    addCallbackToNextTick,
+    assertNotProd,
+    EmptyArray,
+    EmptyObject,
+    flattenStylesheets,
+} from './utils';
 import { invokeComponentCallback, invokeComponentConstructor } from './invoker';
 import { Template } from './template';
 import { ComponentDef, getComponentInternalDef } from './def';
@@ -569,8 +575,42 @@ export function getAssociatedVMIfPresent(obj: VMAssociable): VM | undefined {
     return maybeVm;
 }
 
+const MAX_REHYDRATION_COUNT = 1000;
+
+let vmRenderCounts: WeakMap<VM, number> | undefined;
+let isRenderCountResetScheduled = false;
+
+function resetRenderCounts() {
+    vmRenderCounts = new WeakMap();
+    isRenderCountResetScheduled = false;
+}
+
+function checkInfiniteRenderLoop(vm: VM) {
+    assertNotProd();
+    if (!isRenderCountResetScheduled) {
+        isRenderCountResetScheduled = true;
+        setTimeout(resetRenderCounts, 0);
+    }
+    if (isUndefined(vmRenderCounts)) {
+        vmRenderCounts = new WeakMap();
+    }
+    const count = (vmRenderCounts.get(vm) ?? 0) + 1;
+    if (count > MAX_REHYDRATION_COUNT) {
+        const error = new Error(
+            `Maximum re-render depth (${MAX_REHYDRATION_COUNT}) exceeded for ${vm}. ` +
+                `This typically happens when a component mutates reactive state unconditionally in renderedCallback().`
+        );
+        addErrorComponentStack(vm, error);
+        throw error;
+    }
+    vmRenderCounts.set(vm, count);
+}
+
 function rehydrate(vm: VM) {
     if (isTrue(vm.isDirty)) {
+        if (process.env.NODE_ENV !== 'production' && process.env.IS_BROWSER) {
+            checkInfiniteRenderLoop(vm);
+        }
         const children = renderComponent(vm);
         patchShadowRoot(vm, children);
     }
