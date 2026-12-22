@@ -218,6 +218,7 @@ declare module 'lwc' {
     >(
         adapter:
             | WireAdapterConstructor<Config, Value, Context>
+            | { adapter: WireAdapterConstructor<Config, Value, Context> }
             | LegacyWireAdapterConstructor<Config, Value>,
         config?: WireConfigValue<Config>
     ): PropertyDecorator;

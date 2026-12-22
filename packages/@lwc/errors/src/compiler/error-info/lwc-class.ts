@@ -202,4 +202,11 @@ export const DecoratorErrors = {
         level: DiagnosticLevel.Error,
         url: '',
     },
+    DUPLICATE_CLASS_MEMBER: {
+        code: 1199,
+        message:
+            'Duplicate {0} and {1} "{2}" found in class. A class should not define more than one member category (property, method, or getter/setter) with the same name.',
+        level: DiagnosticLevel.Warning,
+        url: '',
+    },
 };
