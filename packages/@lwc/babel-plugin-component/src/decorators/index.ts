@@ -7,7 +7,7 @@
 import { Node, types, Visitor } from '@babel/core';
 import { Binding, NodePath } from '@babel/traverse';
 import { addNamed } from '@babel/helper-module-imports';
-import { DecoratorErrors } from '@lwc/errors';
+import { DecoratorErrors, generateErrorMessage } from '@lwc/errors';
 import { APIFeature, getAPIVersionFromNumber, isAPIFeatureEnabled } from '@lwc/shared';
 import { DECORATOR_TYPES, LWC_PACKAGE_ALIAS, REGISTER_DECORATORS_ID } from '../constants';
 import { generateError, isClassMethod, isGetterClassMethod, isSetterClassMethod } from '../utils';
@@ -242,6 +242,54 @@ function getMetadataObjectPropertyList(
     return list;
 }
 
+type MemberCategory = 'property' | 'method' | 'getter/setter';
+
+function getMemberCategory(item: NodePath<ClassBodyItem>): MemberCategory | undefined {
+    if (item.isClassProperty({ computed: false, static: false })) {
+        return 'property';
+    }
+    if (item.isClassMethod({ computed: false, static: false })) {
+        if (item.node.kind === 'method') {
+            return 'method';
+        }
+        if (item.node.kind === 'get' || item.node.kind === 'set') {
+            return 'getter/setter';
+        }
+    }
+    return undefined;
+}
+
+function warnDuplicateClassMembers(
+    classBodyItems: NodePath<ClassBodyItem>[],
+    state: LwcBabelPluginPass
+) {
+    const seen = new Map<string, MemberCategory>();
+    for (const item of classBodyItems) {
+        const category = getMemberCategory(item);
+        if (!category) {
+            continue;
+        }
+        const keyPath = item.get('key') as NodePath<types.Node>;
+        if (!keyPath.isIdentifier()) {
+            continue;
+        }
+        const name = keyPath.node.name;
+        const existingCategory = seen.get(name);
+        if (existingCategory === undefined) {
+            seen.set(name, category);
+        } else if (existingCategory !== category) {
+            const message = generateErrorMessage(DecoratorErrors.DUPLICATE_CLASS_MEMBER, [
+                existingCategory,
+                category,
+                name,
+            ]);
+            const location = state.filename ? ` (${state.filename})` : '';
+            // eslint-disable-next-line no-console
+            console.warn(`${message}${location}`);
+        }
+    }
+}
+
 function decorators({ types: t }: BabelAPI): Visitor<LwcBabelPluginPass> {
     function createRegisterDecoratorsCallExpression(
         path: NodePath<types.Class>,
@@ -283,6 +331,10 @@ function decorators({ types: t }: BabelAPI): Visitor<LwcBabelPluginPass> {
                 // So we can skip classes without a superclass to avoid adding unnecessary registerDecorators calls.
                 // However, we only do this in later API versions to avoid a breaking change.
                 return;
+            }
+
+            if (node.superClass !== null) {
+                warnDuplicateClassMembers(classBodyItems, state);
             }
 
             const decoratorPaths = collectDecoratorPaths(classBodyItems);
