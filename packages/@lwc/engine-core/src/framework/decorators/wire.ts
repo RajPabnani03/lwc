@@ -17,7 +17,7 @@ import { updateComponentValue } from '../update-component-value';
  * decorator.
  */
 export default function wire(
-    _adapter: WireAdapterConstructor,
+    _adapter: WireAdapterConstructor | { adapter: WireAdapterConstructor },
     _config?: Record<string, any>
 ): PropertyDecorator | MethodDecorator {
     if (process.env.NODE_ENV !== 'production') {
