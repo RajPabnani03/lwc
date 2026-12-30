@@ -5,6 +5,7 @@
  * For full license text, see the LICENSE file in the repo root or https://opensource.org/licenses/MIT
  */
 import { Root } from 'postcss';
+import valueParser from 'postcss-value-parser';
 import { SHADOW_ATTRIBUTE } from '../utils/selectors-scoping';
 
 // Subset of prefixes for animation-related names that we expect people might be using.
@@ -39,22 +40,16 @@ export default function process(root: Root) {
     });
     root.walkRules((rule) => {
         rule.walkDecls((decl) => {
-            if (ANIMATION.has(decl.prop)) {
-                // Use a simple heuristic of breaking up the tokens by whitespace. We could use
-                // a dedicated animation prop parser (e.g.
-                // https://github.com/hookhookun/parse-animation-shorthand) but it's
-                // probably overkill.
-                const tokens = decl.value
-                    .trim()
-                    .split(/\s+/g)
-                    .map((token) =>
-                        knownNames.has(token) ? `${token}-${SHADOW_ATTRIBUTE}` : token
-                    );
-                decl.value = tokens.join(' ');
-            } else if (ANIMATION_NAME.has(decl.prop)) {
-                if (knownNames.has(decl.value)) {
-                    decl.value = `${decl.value}-${SHADOW_ATTRIBUTE}`;
+            if (ANIMATION.has(decl.prop) || ANIMATION_NAME.has(decl.prop)) {
+                const value = valueParser(decl.value);
+                for (const node of value.nodes) {
+                    if (node.type === 'word' && knownNames.has(node.value)) {
+                        node.value += `-${SHADOW_ATTRIBUTE}`;
+                    } else if (node.type === 'space') {
+                        node.value = ' ';
+                    }
                 }
+                decl.value = value.toString();
             }
         });
     });
