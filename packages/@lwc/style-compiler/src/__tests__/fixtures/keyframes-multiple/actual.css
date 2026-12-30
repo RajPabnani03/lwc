@@ -1,0 +1,21 @@
+@keyframes fade {
+    to { opacity: 0; }
+}
+
+@keyframes slide {
+    to { transform: translateX(10px); }
+}
+
+div {
+    -webkit-animation-name: fade,slide;
+    animation-name: fade, external, slide;
+}
+
+span {
+    -moz-animation: 1s fade,slide 2s;
+    animation: 1s steps(2, end) fade, slide 2s cubic-bezier(0, 0, 1, 1), external 3s;
+}
+
+p {
+    animation-name: var(--name, external), slide;
+}
