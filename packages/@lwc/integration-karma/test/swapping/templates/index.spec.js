@@ -24,6 +24,16 @@ if (process.env.NODE_ENV !== 'production') {
                     expect(elm.shadowRoot.firstChild.outerHTML).toBe(
                         '<p class="second">second</p>'
                     );
+                    swapTemplate(second, first);
+                })
+                .then(() => {
+                    expect(elm.shadowRoot.firstChild.outerHTML).toBe('<p class="first">first</p>');
+                    swapTemplate(first, second);
+                })
+                .then(() => {
+                    expect(elm.shadowRoot.firstChild.outerHTML).toBe(
+                        '<p class="second">second</p>'
+                    );
                 });
         });
 

@@ -264,13 +264,13 @@ function setAttribute(element: E, name: string, value: string, namespace: string
             value: String(value),
         });
     } else {
-        attribute.value = value;
+        attribute.value = String(value);
     }
 }
 
-function removeAttribute(element: E, name: string, namespace?: string | null) {
+function removeAttribute(element: E, name: string, namespace: string | null = null) {
     element[HostAttributesKey] = element[HostAttributesKey].filter(
-        (attr) => attr.name !== name && attr[HostNamespaceKey] !== namespace
+        (attr) => attr.name !== name || attr[HostNamespaceKey] !== namespace
     );
 }
 

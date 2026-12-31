@@ -18,11 +18,24 @@ if (process.env.NODE_ENV !== 'production') {
                 '<p class="b">b</p>'
             );
             expect(swapComponent(B, C)).toBe(true);
-            return Promise.resolve().then(() => {
-                expect(elm.shadowRoot.firstChild.shadowRoot.firstChild.outerHTML).toBe(
-                    '<p class="c">c</p>'
-                );
-            });
+            return Promise.resolve()
+                .then(() => {
+                    expect(elm.shadowRoot.firstChild.shadowRoot.firstChild.outerHTML).toBe(
+                        '<p class="c">c</p>'
+                    );
+                    expect(swapComponent(C, B)).toBe(true);
+                })
+                .then(() => {
+                    expect(elm.shadowRoot.firstChild.shadowRoot.firstChild.outerHTML).toBe(
+                        '<p class="b">b</p>'
+                    );
+                    expect(swapComponent(B, C)).toBe(true);
+                })
+                .then(() => {
+                    expect(elm.shadowRoot.firstChild.shadowRoot.firstChild.outerHTML).toBe(
+                        '<p class="c">c</p>'
+                    );
+                });
         });
 
         it('should return false for root elements', () => {

@@ -25,6 +25,18 @@ if (process.env.NODE_ENV !== 'production') {
                     expect(getComputedStyle(elm.shadowRoot.querySelector('.simple')).display).toBe(
                         'none'
                     );
+                    swapStyle(noneStyle[0], blockStyle[0]);
+                })
+                .then(() => {
+                    expect(getComputedStyle(elm.shadowRoot.querySelector('.simple')).display).toBe(
+                        'block'
+                    );
+                    swapStyle(blockStyle[0], inlineStyle[0]);
+                })
+                .then(() => {
+                    expect(getComputedStyle(elm.shadowRoot.querySelector('.simple')).display).toBe(
+                        'inline'
+                    );
                 });
         });
     });

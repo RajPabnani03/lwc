@@ -86,4 +86,27 @@ describe('parse', () => {
             });
         });
     });
+
+    describe('complex expressions on static nodes (#3618)', () => {
+        it('does not double-bind $cmp on event handlers of static elements', () => {
+            const template = `
+                <template>
+                    <template for:each={rows} for:item="row">
+                        <div key={row.id}>
+                            <a onclick={() => one(row)}>{row.label}</a>
+                            <a onclick={() => two(row)}>two</a>
+                        </div>
+                    </template>
+                </template>
+            `;
+            const { code, warnings } = compile(template, {
+                experimentalComplexExpressions: true,
+                enableStaticContentOptimization: true,
+            });
+            expect(warnings.length).toBe(0);
+            expect(code).not.toContain('$cmp.$cmp');
+            expect(code).toContain('$cmp.one(row)');
+            expect(code).toContain('$cmp.two(row)');
+        });
+    });
 });

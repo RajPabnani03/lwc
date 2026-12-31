@@ -13,5 +13,11 @@ describe('attribute with namespace', () => {
         expect(elm.shadowRoot.querySelector('image').getAttribute('xlink:title')).toBe('foo');
         // xml namespace
         expect(elm.shadowRoot.querySelector('label').getAttribute('xml:lang')).toBe('en-US');
+        // xmlns:xlink on dynamic svg (#3779)
+        const dynamicSvg = elm.shadowRoot.querySelector('svg[data-dynamic]');
+        expect(dynamicSvg.getAttribute('xmlns:xlink')).toBe('http://www.w3.org/1999/xlink');
+        expect(dynamicSvg.getAttributeNS('http://www.w3.org/2000/xmlns/', 'xlink')).toBe(
+            'http://www.w3.org/1999/xlink'
+        );
     });
 });

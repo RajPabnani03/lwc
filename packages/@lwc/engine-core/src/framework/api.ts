@@ -11,6 +11,7 @@ import {
     create as ObjectCreate,
     forEach,
     freeze as ObjectFreeze,
+    getPrototypeOf,
     isAPIFeatureEnabled,
     isArray,
     isFalse,
@@ -484,7 +485,24 @@ function co(text: string): VComment {
 
 // [d]ynamic text
 function d(value: any): string {
-    return value == null ? '' : String(value);
+    if (value == null) {
+        return '';
+    }
+    try {
+        return String(value);
+    } catch (err) {
+        if (
+            isObject(value) &&
+            (isArray(value) ||
+                (isNull(getPrototypeOf(value)) &&
+                    isUndefined(value.toString) &&
+                    isUndefined(value.valueOf) &&
+                    isUndefined((value as any)[Symbol.toPrimitive])))
+        ) {
+            return toString(value);
+        }
+        throw err;
+    }
 }
 
 // [b]ind function
