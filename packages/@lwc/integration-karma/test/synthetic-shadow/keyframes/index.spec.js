@@ -1,6 +1,7 @@
 import { createElement } from 'lwc';
 import A from 'x/a';
 import B from 'x/b';
+import Multiple from 'x/multiple';
 
 describe('keyframes', () => {
     it('animation applies to element with local keyframes', () => {
@@ -20,5 +21,21 @@ describe('keyframes', () => {
         const div = el.shadowRoot.querySelector('div');
 
         expect(parseFloat(getComputedStyle(div).opacity)).toEqual(1);
+    });
+
+    it('multiple local animations apply to element via shorthand and animation-name (#4112)', () => {
+        const el = createElement('x-multiple', { is: Multiple });
+        document.body.appendChild(el);
+
+        for (const selector of ['.shorthand', '.longhand']) {
+            const div = el.shadowRoot.querySelector(selector);
+            const style = getComputedStyle(div);
+            const names = style.animationName.split(',').map((s) => s.trim());
+            expect(names.length).toBe(2);
+            expect(parseFloat(style.opacity)).toBeLessThan(1);
+            if (typeof div.getAnimations === 'function') {
+                expect(div.getAnimations().length).toBe(2);
+            }
+        }
     });
 });

@@ -12,6 +12,7 @@ import {
     forEach,
     freeze as ObjectFreeze,
     getPrototypeOf,
+    hasOwnProperty,
     isAPIFeatureEnabled,
     isArray,
     isFalse,
@@ -483,6 +484,65 @@ function co(text: string): VComment {
     };
 }
 
+const OtS = {}.toString;
+
+function isNullProto(obj: any): boolean {
+    for (; obj; obj = getPrototypeOf(obj)) {
+        if (
+            hasOwnProperty.call(obj, Symbol.toPrimitive) ||
+            hasOwnProperty.call(obj, 'toString') ||
+            hasOwnProperty.call(obj, 'valueOf')
+        ) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function formatDynamicText(value: any, seen: Set<any>, check: boolean): string {
+    if (value == null) {
+        return '';
+    }
+    if (isArray(value)) {
+        if (seen.has(value)) {
+            return '';
+        }
+        seen.add(value);
+        let result = '';
+        for (let i = 0; i < value.length; i++) {
+            if (i > 0 && !check) {
+                result += ',';
+            }
+            if (i in value) {
+                const item = value[i];
+                if (!check && typeof item === 'symbol') {
+                    // Match Array.prototype.toString semantics: symbols inside arrays throw TypeError
+                    // (uses += rather than String([item]) so Rollup cannot tree-shake the statement).
+                    result += item as any;
+                }
+                const part = formatDynamicText(item, seen, check);
+                if (check) {
+                    if (part) {
+                        seen.delete(value);
+                        return part;
+                    }
+                } else {
+                    result += part;
+                }
+            }
+        }
+        seen.delete(value);
+        return result;
+    }
+    return isObject(value) && isNullProto(value)
+        ? check
+            ? '1'
+            : OtS.call(value)
+        : check
+        ? ''
+        : String(value);
+}
+
 // [d]ynamic text
 function d(value: any): string {
     if (value == null) {
@@ -491,15 +551,8 @@ function d(value: any): string {
     try {
         return String(value);
     } catch (err) {
-        if (
-            isObject(value) &&
-            (isArray(value) ||
-                (isNull(getPrototypeOf(value)) &&
-                    isUndefined(value.toString) &&
-                    isUndefined(value.valueOf) &&
-                    isUndefined((value as any)[Symbol.toPrimitive])))
-        ) {
-            return toString(value);
+        if (err instanceof TypeError && formatDynamicText(value, new Set(), true)) {
+            return formatDynamicText(value, new Set(), false);
         }
         throw err;
     }

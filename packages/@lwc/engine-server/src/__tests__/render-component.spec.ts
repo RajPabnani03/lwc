@@ -134,5 +134,97 @@ describe('renderComponent', () => {
                 })
             )
         ).toThrow(boom);
+
+        // Nested null-prototype chain
+        const nestedNull = Object.create(Object.create(null));
+        expect(renderValue(nestedNull)).toBe('[object Object]');
+        expect(
+            renderValue(Object.assign(Object.create(nestedNull), { [Symbol.toStringTag]: 'Deep' }))
+        ).toBe('[object Deep]');
+
+        // Do not invoke throwing getters twice
+        let getterCalls = 0;
+        const throwingGetter = Object.create(null);
+        Object.defineProperty(throwingGetter, 'toString', {
+            get() {
+                getterCalls++;
+                throw boom;
+            },
+        });
+        expect(() => renderValue(throwingGetter)).toThrow(boom);
+        expect(getterCalls).toBe(1);
+
+        // Do not invoke throwing item toString twice inside an array
+        let itemCalls = 0;
+        const throwingItem = {
+            toString() {
+                itemCalls++;
+                throw new TypeError('bad item');
+            },
+        };
+        expect(() => renderValue([throwingItem, 'a'])).toThrow(TypeError);
+        expect(itemCalls).toBe(1);
+
+        // Circular array containing Object.create(null)
+        const circular: any[] = [Object.create(null)];
+        circular.push(circular);
+        expect(renderValue(circular)).toBe('[object Object],');
+
+        // Sparse arrays and arrays with null/undefined/Symbol.toPrimitive
+        // eslint-disable-next-line no-sparse-arrays
+        expect(renderValue([Object.create(null), , 'a'])).toBe('[object Object],,a');
+        expect(renderValue([Object.create(null), null, undefined, 'a'])).toBe(
+            '[object Object],,,a'
+        );
+        expect(renderValue([{ [Symbol.toPrimitive]: () => 'prim' }, Object.create(null)])).toBe(
+            'prim,[object Object]'
+        );
+        expect(() => renderValue([Symbol('s'), Object.create(null)])).toThrow(TypeError);
+
+        // Stress: large array and deeply nested array
+        const largeArr = Array.from({ length: 10000 }, (_, i) =>
+            i % 2 === 0 ? Object.create(null) : i
+        );
+        const largeRendered = renderValue(largeArr);
+        expect(largeRendered.startsWith('[object Object],1,[object Object],3')).toBe(true);
+        expect(largeRendered.endsWith('9999')).toBe(true);
+
+        let deep: any = Object.create(null);
+        for (let i = 0; i < 50; i++) {
+            deep = [deep];
+        }
+        expect(renderValue(deep)).toBe('[object Object]');
+    });
+
+    it('stress tests engine-server setAttribute/removeAttributeNS across namespaces', () => {
+        class StressAttrs extends LightningElement {
+            connectedCallback() {
+                for (let i = 0; i < 50; i++) {
+                    this.setAttribute(`data-a-${i}`, i as any);
+                    this.setAttribute(`data-a-${i}`, (i * 2) as any);
+                }
+                this.setAttributeNS(
+                    'http://www.w3.org/2000/xmlns/',
+                    'xmlns:xlink',
+                    'http://www.w3.org/1999/xlink'
+                );
+                this.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', '#a');
+                this.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', '#b');
+                this.setAttributeNS(null, 'xlink:href', 'plain');
+                for (let i = 0; i < 50; i += 2) {
+                    this.removeAttributeNS(null, `data-a-${i}`);
+                }
+                this.removeAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href');
+                this.removeAttribute('does-not-exist');
+            }
+        }
+
+        const html = renderComponent('x-stress-attrs', StressAttrs);
+        expect(html).toContain('xmlns:xlink="http://www.w3.org/1999/xlink"');
+        expect(html).toContain('xlink:href="plain"');
+        expect(html).not.toContain('xlink:href="#b"');
+        expect(html).not.toContain('data-a-0=');
+        expect(html).toContain('data-a-1="2"');
+        expect(html).toContain('data-a-49="98"');
     });
 });

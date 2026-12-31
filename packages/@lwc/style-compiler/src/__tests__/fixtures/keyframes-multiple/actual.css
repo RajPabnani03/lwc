@@ -40,3 +40,18 @@ section {
 form {
     animation: 2s /* comment */ slidein, 1s fadeout;
 }
+
+article {
+    animation: slidein 1s cubic-bezier(0.1, 0.2, 0.3, 0.4), fadeout 2s steps(4, end);
+    animation-name: none, slidein , fadeout , slidein;
+}
+
+main {
+    animation: var(--my-var, slidein) slidein, fadeout 1s !important;
+}
+
+@media (min-width: 100px) {
+    div {
+        animation: slidein 1s, fadeout 2s;
+    }
+}

@@ -307,7 +307,7 @@ export function unrenderStylesheet(stylesheet: StylesheetFactory, vm: VM) {
     const isScopedCss = (stylesheet as any)[KEY__SCOPED_CSS];
     const scopeToken =
         isScopedCss || (shadowMode === ShadowMode.Synthetic && renderMode === RenderMode.Shadow)
-            ? vm.cmpTemplate.stylesheetToken
+            ? vm.cmpTemplate.stylesheetToken ?? vm.context.stylesheetToken
             : undefined;
     const useActualHostSelector =
         renderMode === RenderMode.Light ? !isScopedCss : shadowMode === ShadowMode.Native;
