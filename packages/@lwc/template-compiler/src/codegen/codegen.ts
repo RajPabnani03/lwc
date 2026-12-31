@@ -485,16 +485,16 @@ export default class CodeGen {
             }
         }
 
+        // Cloning here is necessary because `this.replace()` is destructive, and we might use the
+        // node later during static content optimization
+        expression = doStructuredClone(expression);
+
         // TODO [#3370]: remove experimental template expression flag
         if (this.state.config.experimentalComplexExpressions) {
             return bindComplexExpression(expression as ComplexExpression, this);
         }
 
         const scope = this;
-
-        // Cloning here is necessary because `this.replace()` is destructive, and we might use the
-        // node later during static content optimization
-        expression = doStructuredClone(expression);
         walk(expression, {
             leave(node, parent) {
                 if (

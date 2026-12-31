@@ -10,21 +10,35 @@ const advancedBaseTemplate = Advanced.baseTemplate;
 // Swapping is only enabled in dev mode
 if (process.env.NODE_ENV !== 'production') {
     describe('template swapping', () => {
-        it('should work with components with implicit template definition', () => {
+        it('should work with components with implicit template definition', async () => {
             const elm = createElement('x-simple', { is: Simple });
             document.body.appendChild(elm);
             expect(elm.shadowRoot.firstChild.outerHTML).toBe('<p class="simple">simple</p>');
             swapTemplate(simpleBaseTemplate, first);
-            return Promise.resolve()
-                .then(() => {
-                    expect(elm.shadowRoot.firstChild.outerHTML).toBe('<p class="first">first</p>');
-                    swapTemplate(first, second);
-                })
-                .then(() => {
-                    expect(elm.shadowRoot.firstChild.outerHTML).toBe(
-                        '<p class="second">second</p>'
-                    );
-                });
+            await Promise.resolve();
+            expect(elm.shadowRoot.firstChild.outerHTML).toBe('<p class="first">first</p>');
+            swapTemplate(first, second);
+            await Promise.resolve();
+            expect(elm.shadowRoot.firstChild.outerHTML).toBe('<p class="second">second</p>');
+            swapTemplate(second, first);
+            await Promise.resolve();
+            expect(elm.shadowRoot.firstChild.outerHTML).toBe('<p class="first">first</p>');
+            swapTemplate(first, second);
+            await Promise.resolve();
+            expect(elm.shadowRoot.firstChild.outerHTML).toBe('<p class="second">second</p>');
+
+            // 20-cycle swap stress test
+            let current = second;
+            for (let i = 0; i < 20; i++) {
+                const next = current === second ? first : second;
+                const label = next === first ? 'first' : 'second';
+                swapTemplate(current, next);
+                await Promise.resolve();
+                expect(elm.shadowRoot.firstChild.outerHTML).toBe(
+                    `<p class="${label}">${label}</p>`
+                );
+                current = next;
+            }
         });
 
         it('should work with components with explict template definition', () => {

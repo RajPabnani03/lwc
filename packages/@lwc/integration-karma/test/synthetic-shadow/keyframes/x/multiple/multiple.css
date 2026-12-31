@@ -1,0 +1,28 @@
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 0.9;
+    }
+}
+
+@keyframes shift {
+    from {
+        margin-left: 10px;
+    }
+    to {
+        margin-left: 50px;
+    }
+}
+
+.shorthand {
+    animation: 1s alternate linear fade, 1s alternate linear shift;
+}
+
+.longhand {
+    animation-name: fade, shift;
+    animation-duration: 1s, 1s;
+    animation-direction: alternate, alternate;
+    animation-timing-function: linear, linear;
+}

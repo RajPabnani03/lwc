@@ -12,7 +12,7 @@ import { LightningElementConstructor } from './base-lightning-element';
 import { Template } from './template';
 import { markComponentAsDirty } from './component';
 import { isTemplateRegistered } from './secure-template';
-import { StylesheetFactory } from './stylesheet';
+import { StylesheetFactory, unrenderStylesheet } from './stylesheet';
 import { assertNotProd, flattenStylesheets } from './utils';
 import { WeakMultiMap } from './weak-multimap';
 
@@ -46,6 +46,9 @@ function rehydrateHotTemplate(tpl: Template): boolean {
 function rehydrateHotStyle(style: StylesheetFactory): boolean {
     const list = activeStyles.get(style);
     for (const vm of list) {
+        // Remove the old stylesheet so swapping back to a previously rendered stylesheet
+        // actually re-inserts it instead of leaving the newer stylesheet overriding it.
+        unrenderStylesheet(style, vm);
         // if a style definition is swapped, we must reset
         // vm's template content in the next micro-task:
         forceRehydration(vm);
@@ -151,10 +154,19 @@ export function setActiveVM(vm: VM) {
     }
 }
 
+function updateSwapMap<T extends object>(map: WeakMap<T, T>, oldItem: T, newItem: T) {
+    // Delete any existing mapping from newItem so repeated back-and-forth swaps
+    // (e.g. A -> B -> A -> B) do not introduce cycles into the map.
+    map.delete(newItem);
+    if (oldItem !== newItem) {
+        map.set(oldItem, newItem);
+    }
+}
+
 export function swapTemplate(oldTpl: Template, newTpl: Template): boolean {
     if (process.env.NODE_ENV !== 'production') {
         if (isTemplateRegistered(oldTpl) && isTemplateRegistered(newTpl)) {
-            swappedTemplateMap.set(oldTpl, newTpl);
+            updateSwapMap(swappedTemplateMap, oldTpl, newTpl);
             return rehydrateHotTemplate(oldTpl);
         } else {
             throw new TypeError(`Invalid Template`);
@@ -170,7 +182,7 @@ export function swapComponent(
 ): boolean {
     if (process.env.NODE_ENV !== 'production') {
         if (isComponentConstructor(oldComponent) && isComponentConstructor(newComponent)) {
-            swappedComponentMap.set(oldComponent, newComponent);
+            updateSwapMap(swappedComponentMap, oldComponent, newComponent);
             return rehydrateHotComponent(oldComponent);
         } else {
             throw new TypeError(`Invalid Component`);
@@ -184,7 +196,7 @@ export function swapStyle(oldStyle: StylesheetFactory, newStyle: StylesheetFacto
     if (process.env.NODE_ENV !== 'production') {
         // TODO [#1887]: once the support for registering styles is implemented
         // we can add the validation of both styles around this block.
-        swappedStyleMap.set(oldStyle, newStyle);
+        updateSwapMap(swappedStyleMap, oldStyle, newStyle);
         return rehydrateHotStyle(oldStyle);
     }
 

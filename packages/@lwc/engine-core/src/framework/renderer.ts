@@ -61,6 +61,7 @@ export interface RendererAPI {
     getTagName: (element: E) => string;
     isConnected: (node: N) => boolean;
     insertStylesheet: (content: string, target?: ShadowRoot) => void;
+    removeStylesheet?: (content: string, target?: ShadowRoot) => void;
     assertInstanceOfHTMLElement: (elm: any, msg: string) => void;
     createCustomElement: (tagName: string, upgradeCallback: LifecycleCallback) => E;
     defineCustomElement: (tagName: string) => void;

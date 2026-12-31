@@ -297,3 +297,33 @@ export function createStylesheet(vm: VM, stylesheets: string[]): VNode[] | null 
     }
     return null;
 }
+
+export function unrenderStylesheet(stylesheet: StylesheetFactory, vm: VM) {
+    const { removeStylesheet } = vm.renderer;
+    if (isUndefined(removeStylesheet) || isNull(vm.cmpTemplate)) {
+        return;
+    }
+    const { renderMode, shadowMode } = vm;
+    const isScopedCss = (stylesheet as any)[KEY__SCOPED_CSS];
+    const scopeToken =
+        isScopedCss || (shadowMode === ShadowMode.Synthetic && renderMode === RenderMode.Shadow)
+            ? vm.cmpTemplate.stylesheetToken ?? vm.context.stylesheetToken
+            : undefined;
+    const useActualHostSelector =
+        renderMode === RenderMode.Light ? !isScopedCss : shadowMode === ShadowMode.Native;
+    let useNativeDirPseudoclass;
+    if (renderMode === RenderMode.Shadow) {
+        useNativeDirPseudoclass = shadowMode === ShadowMode.Native;
+    } else {
+        const root = getNearestShadowComponent(vm);
+        useNativeDirPseudoclass = isNull(root) || root.shadowMode === ShadowMode.Native;
+    }
+    const content = stylesheet(scopeToken, useActualHostSelector, useNativeDirPseudoclass);
+    if (renderMode === RenderMode.Shadow && shadowMode === ShadowMode.Synthetic) {
+        removeStylesheet(content);
+    } else {
+        const root = getNearestNativeShadowComponent(vm);
+        const target = isNull(root) ? undefined : root.shadowRoot!;
+        removeStylesheet(content, target);
+    }
+}

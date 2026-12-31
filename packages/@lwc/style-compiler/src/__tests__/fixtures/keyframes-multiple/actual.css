@@ -1,0 +1,57 @@
+@keyframes slidein {
+    from {
+        margin-left: 100%;
+    }
+    to {
+        margin-left: 0%;
+    }
+}
+
+@keyframes fadeout {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+div {
+    animation-name: slidein, fadeout;
+}
+
+span {
+    animation-name: slidein,fadeout,spin;
+}
+
+p {
+    -webkit-animation-name: slidein, fadeout;
+    animation: 3s ease-in slidein, 2s fadeout;
+}
+
+button {
+    animation: slidein 1s,spin 2s,fadeout 3s;
+}
+
+section {
+    animation: var(--my-var) slidein, 1s fadeout;
+}
+
+form {
+    animation: 2s /* comment */ slidein, 1s fadeout;
+}
+
+article {
+    animation: slidein 1s cubic-bezier(0.1, 0.2, 0.3, 0.4), fadeout 2s steps(4, end);
+    animation-name: none, slidein , fadeout , slidein;
+}
+
+main {
+    animation: var(--my-var, slidein) slidein, fadeout 1s !important;
+}
+
+@media (min-width: 100px) {
+    div {
+        animation: slidein 1s, fadeout 2s;
+    }
+}

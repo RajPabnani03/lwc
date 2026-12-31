@@ -86,4 +86,80 @@ describe('parse', () => {
             });
         });
     });
+
+    describe('complex expressions on static nodes (#3618)', () => {
+        it('does not double-bind $cmp on event handlers of static elements', () => {
+            const template = `
+                <template>
+                    <template for:each={rows} for:item="row">
+                        <div key={row.id}>
+                            <a onclick={() => one(row)}>{row.label}</a>
+                            <a onclick={() => two(row)}>two</a>
+                        </div>
+                    </template>
+                </template>
+            `;
+            const { code, warnings } = compile(template, {
+                experimentalComplexExpressions: true,
+                enableStaticContentOptimization: true,
+            });
+            expect(warnings.length).toBe(0);
+            expect(code).not.toContain('$cmp.$cmp');
+            expect(code).toContain('$cmp.one(row)');
+            expect(code).toContain('$cmp.two(row)');
+        });
+
+        it('handles nested for:each, shadowed params, static siblings, and executes cleanly', () => {
+            const template = `
+                <template>
+                    <template for:each={groups} for:item="group">
+                        <section key={group.id}>
+                            <template for:each={group.rows} for:item="row">
+                                <div key={row.id}>
+                                    <a onclick={() => one(group, row)}>{row.label}</a>
+                                    <a onclick={() => two(group, row)} ondblclick={() => three(row)}>static</a>
+                                    <button onclick={(row) => four(row)}>shadow</button>
+                                </div>
+                            </template>
+                        </section>
+                    </template>
+                </template>
+            `;
+            const { code, warnings } = compile(template, {
+                experimentalComplexExpressions: true,
+                enableStaticContentOptimization: true,
+            });
+            expect(warnings.length).toBe(0);
+            expect(code).not.toContain('$cmp.$cmp');
+            expect(code).toContain('$cmp.one(group, row)');
+            expect(code).toContain('$cmp.two(group, row)');
+            expect(code).toContain('$cmp.three(row)');
+            expect(code).toContain('$cmp.four(row)');
+            expect(code).not.toContain('$cmp.four($cmp.row)');
+        });
+
+        it('compiles repeated template invocations without mutating shared AST', () => {
+            const template = `
+                <template>
+                    <div lwc:if={show}>
+                        <button onclick={() => act(value)}>go</button>
+                    </div>
+                </template>
+            `;
+            const first = compile(template, {
+                experimentalComplexExpressions: true,
+                enableStaticContentOptimization: true,
+            });
+            const second = compile(template, {
+                experimentalComplexExpressions: true,
+                enableStaticContentOptimization: false,
+            });
+            expect(first.warnings.length).toBe(0);
+            expect(second.warnings.length).toBe(0);
+            expect(first.code).not.toContain('$cmp.$cmp');
+            expect(second.code).not.toContain('$cmp.$cmp');
+            expect(first.code).toContain('$cmp.act($cmp.value)');
+            expect(second.code).toContain('$cmp.act($cmp.value)');
+        });
+    });
 });

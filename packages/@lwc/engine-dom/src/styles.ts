@@ -177,3 +177,41 @@ export function insertStylesheet(content: string, target?: ShadowRoot) {
         insertLocalStylesheet(content, target);
     }
 }
+
+function removeStyleElements(parent: ShadowRoot | HTMLHeadElement, content: string) {
+    const styleElms = parent.querySelectorAll('style[data-rendered-by-lwc]');
+    for (let i = 0; i < styleElms.length; i++) {
+        if (styleElms[i].textContent === content) {
+            styleElms[i].remove();
+        }
+    }
+}
+
+export function removeStylesheet(content: string, target?: ShadowRoot) {
+    const cacheData = stylesheetCache.get(content);
+    if (isUndefined(cacheData)) {
+        return;
+    }
+    if (isUndefined(target)) {
+        if (!cacheData.global) {
+            return;
+        }
+        cacheData.global = false;
+        removeStyleElements(document.head, content);
+    } else {
+        const { roots } = cacheData;
+        if (isUndefined(roots) || !roots.has(target)) {
+            return;
+        }
+        roots.delete(target);
+        if (supportsConstructableStylesheets && !isUndefined(cacheData.stylesheet)) {
+            const { adoptedStyleSheets } = target;
+            const idx = adoptedStyleSheets.indexOf(cacheData.stylesheet);
+            if (idx !== -1) {
+                adoptedStyleSheets.splice(idx, 1);
+            }
+        } else {
+            removeStyleElements(target, content);
+        }
+    }
+}

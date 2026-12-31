@@ -6,7 +6,7 @@
  */
 
 import { assign, hasOwnProperty, KEY__SHADOW_TOKEN } from '@lwc/shared';
-import { insertStylesheet } from './styles';
+import { insertStylesheet, removeStylesheet } from './styles';
 import {
     createCustomElement,
     getUpgradableConstructor,
@@ -26,6 +26,7 @@ export const renderer: RendererAPI = assign(
     {
         // insertStyleSheet implementation shares a global cache of stylesheet data
         insertStylesheet,
+        ...(process.env.NODE_ENV !== 'production' ? { removeStylesheet } : {}),
         // relies on a shared global cache
         createCustomElement,
         defineCustomElement: getUpgradableConstructor,

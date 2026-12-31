@@ -8,7 +8,9 @@ import {
     isNull,
     isUndefined,
     StringCharCodeAt,
+    StringSlice,
     XML_NAMESPACE,
+    XMLNS_NAMESPACE,
     XLINK_NAMESPACE,
     kebabCaseToCamelCase,
 } from '@lwc/shared';
@@ -49,12 +51,24 @@ export function patchAttributes(
             // on a custom element versus just using the more reliable attribute format.
             if (external && (propName = kebabCaseToCamelCase(key)) in elm!) {
                 setProperty(elm, propName, cur);
-            } else if (StringCharCodeAt.call(key, 3) === ColonCharCode) {
-                // Assume xml namespace
+            } else if (
+                StringCharCodeAt.call(key, 3) === ColonCharCode &&
+                StringSlice.call(key, 0, 3) === 'xml'
+            ) {
+                // xml namespace
                 setAttribute(elm, key, cur as string, XML_NAMESPACE);
-            } else if (StringCharCodeAt.call(key, 5) === ColonCharCode) {
-                // Assume xlink namespace
+            } else if (
+                StringCharCodeAt.call(key, 5) === ColonCharCode &&
+                StringSlice.call(key, 0, 5) === 'xlink'
+            ) {
+                // xlink namespace
                 setAttribute(elm, key, cur as string, XLINK_NAMESPACE);
+            } else if (
+                StringCharCodeAt.call(key, 5) === ColonCharCode &&
+                StringSlice.call(key, 0, 5) === 'xmlns'
+            ) {
+                // xmlns namespace
+                setAttribute(elm, key, cur as string, XMLNS_NAMESPACE);
             } else if (isNull(cur) || isUndefined(cur)) {
                 removeAttribute(elm, key);
             } else {
